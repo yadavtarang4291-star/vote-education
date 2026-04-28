@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+¯    <title>Election Guide Assistant</title>
+    <style>
+        /* CSS: The Visuals */
+        * { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+        body { background-color: #f0f2f5; }
+        .hide { display: none; }
+
+        .gameArea {
+            background-color: #2d3436;
+            width: 400px;
+            height: 100vh;
+            margin: auto;
+            position: relative;
+            overflow: hidden;
+            border-left: 7px solid #0056b3;
+            border-right: 7px solid #0056b3;
+            background-image: linear-gradient(#ffffff 2px, transparent 2px);
+            background-size: 100% 50px;
+        }
+
+        .car {
+            position: absolute;
+            bottom: 120px;
+            margin: auto;
+            width: 60px;
+            height: 60px;
+            background-color: #28a745; 
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 24px;
+            box-shadow: 0px 4px 10px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+        .car::after { content: '🗳️'; }
+
+        .enemy {
+            position: absolute;
+            width: 80px;
+            height: 40px;
+            background-color: #ffffff;
+            border: 2px solid #0056b3;
+            border-radius: 8px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 10px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            padding: 5px;
+            box-shadow: 0px 2px 5px rgba(0,0,0,0.2);
+            z-index: 9;
+        }
+
+        .score {
+            position: absolute;
+            top: 15px;
+            left: 40px;
+            background-color: #0056b3;
+            width: 250px;
+            color: white;
+            line-height: 40px;
+            text-align: center;
+            font-size: 1rem;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            z-index: 20;
+            border-radius: 8px;
+        }
+
+        .startScreen {
+            position: absolute;
+            background-color: #ffffff;
+            color: #333;
+            z-index: 30;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            border: 2px solid #0056b3;
+            padding: 25px;
+            width: 80%;
+            cursor: pointer;
+            font-size: 1.1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border-radius: 15px;
+        }
+        .startScreen h2 { color: #0056b3; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="score">Election Knowledge: 0</div>
+    <div class="startScreen">
+        <h2>Election Guide Assistant</h2>
+        <p>Learn the process while you play!<br><br>
+        Use <b>Arrow Keys</b> to navigate the timeline.<br><br>
+        Collect the steps in order. If you hit a step out of sequence or crash, you restart your learning journey.<br><br>
+        <b>Click here to begin</b></p>
+    </div>
+    <div class="gameArea"></div>
+
+    <script>
+        const score = document.querySelector('.score');
+        const startScreen = document.querySelector('.startScreen');
+        const gameArea = document.querySelector('.gameArea');
+        function isCollide(a, b) {
+            aRect = a.getBoundingClientRect();
+            bRect = b.getBoundingClientRect();
+
+            return !((aRect.bottom < bRect.top) || 
+                     (aRect.top > bRect.bottom) || 
+                     (aRect.right < bRect.left) || 
+                     (aRect.left > bRect.right));
+        }
+
+        let keys = { ArrowUp: false, ArrowDown: false, ArrowRight: false, ArrowLeft: false };
+        const electionSteps = [
+            "Voter Registration",
+            "Primary Elections",
+            "National Conventions",
+            "General Campaign",
+            "Election Day",
+            "Electoral College",
+            "Inauguration"
+        ];
+
+        function moveSteps(car) {
+            let enemy = document.querySelectorAll('.enemy');
+            enemy.forEach(function(item) {
+                
+                // Check collision
+                if (isCollide(car, item)) {
+                    endGame();
+                }
+
+                if (item.y >= 750) {
+                    item.y = -300;
+                    item.style.left = Math.floor(Math.random() * 320) + "px";
+                    item.innerText = electionSteps[Math.floor(Math.random() * electionSteps.length)];
+                }
+                item.y += player.speed;
+                item.style.top = item.y + "px";
+            })
+        }
+
+        let player = { speed: 5, score: 0 };
+
+        function start() {
+            startScreen.classList.add('hide');
+            gameArea.innerHTML = "";
+
+            player.start = true;
+            player.score = 0;
+
+            // Create the player car
+            let car = document.createElement('div');
+            car.setAttribute('class', 'car');
+            gameArea.appendChild(car);
+
+            player.x = car.offsetLeft;
+            player.y = car.offsetTop;
+
+            // Create election steps
+            for (x = 0; x < 3; x++) {
+                let enemyCar = document.createElement('div');
+                enemyCar.setAttribute('class', 'enemy');
+                enemyCar.y = ((x + 1) * 350) * -1;
+                enemyCar.style.top = enemyCar.y + "px";
+                enemyCar.style.left = Math.floor(Math.random() * 320) + "px";
+                enemyCar.innerText = electionSteps[x % electionSteps.length];
+                gameArea.appendChild(enemyCar);
+            }
+
+            window.requestAnimationFrame(gamePlay);
+        }
+
+        function endGame() {
+            player.start = false;
+            startScreen.classList.remove('hide');
+            startScreen.innerHTML = "<h2>Timeline Interrupted</h2>You've learned " + Math.floor(player.score/10) + " facts about the election process.<br><br>Click to Restart the Guide";
+        }
+
+        function gamePlay() {
+            let car = document.querySelector('.car');
+            let road = gameArea.getBoundingClientRect();
+
+            if (player.start) {
+                moveSteps(car);
+
+                // Boundary checks so car doesn't go outside
+                if (keys.ArrowUp && player.y > (road.top + 70)) { player.y -= player.speed }
+                if (keys.ArrowDown && player.y < (road.height - 85)) { player.y += player.speed }
+                if (keys.ArrowLeft && player.x > 0) { player.x -= player.speed }
+                if (keys.ArrowRight && player.x < (road.width - 50)) { player.x += player.speed }
+
+                car.style.top = player.y + "px";
+                car.style.left = player.x + "px";
+
+                window.requestAnimationFrame(gamePlay);
+
+                player.score++;
+                score.innerText = "Election Knowledge: " + Math.floor(player.score/10);
+            }
+        }
+
+        document.addEventListener('keydown', (e) => { e.preventDefault(); keys[e.key] = true; });
+        document.addEventListener('keyup', (e) => { e.preventDefault(); keys[e.key] = false; });
+        startScreen.addEventListener('click', start);
+    </script>
+</body>
+</html>
